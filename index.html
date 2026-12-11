@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>枯葉 — ギター練習</title>
+<meta name="description" content="枯葉のテーマとアドリブを、テンポを変えて区間を繰り返しながら TAB と指板で練習する。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <h1 class="vh" id="songTitle">枯葉</h1>
+  <nav id="map" class="map" aria-label="曲の地図" data-testid="map">
+    <div id="mapRows" class="map-rows"></div>
+    <button id="clearRange" class="icon-btn map-clear" type="button" aria-label="選ぶのをやめる" title="選ぶのをやめる (Esc)" data-testid="clear-range">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+  </nav>
+
+  <section id="score" class="score" aria-label="TAB" data-testid="score">
+    <div id="frames" class="frames"></div>
+    <div id="notesPanel" class="notes-panel" aria-live="polite" data-testid="notes-panel"></div>
+    <div id="scoreError" class="score-error" role="alert" hidden>
+      <p>譜面を読み込めませんでした</p>
+      <button id="reload" class="text-btn" type="button" data-testid="reload">読み込み直す</button>
+    </div>
+  </section>
+
+  <section id="board" class="board" aria-label="指板" data-testid="fretboard">
+    <div id="legend" class="legend" aria-label="度数"></div>
+    <div id="fb" class="fb"></div>
+  </section>
+</main>
+
+<div id="dock" class="dock" role="toolbar" aria-label="再生" data-testid="dock">
+  <p id="msg" class="msg" aria-live="polite"><span id="msgText"></span><button id="msgAction" class="text-btn" type="button" data-testid="msg-action"></button></p>
+  <div class="dock-in">
+    <div class="parts" role="group" aria-label="パート">
+      <div class="mix">
+        <button id="soloBtn" class="part" type="button" aria-pressed="true" data-testid="part-solo">
+          <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
+          <span>ソロ</span>
+        </button>
+        <input id="soloLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="ソロの音量" data-testid="level-solo">
+      </div>
+      <div class="mix">
+        <button id="compBtn" class="part" type="button" aria-pressed="true" data-testid="part-comp">
+          <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
+          <span>伴奏</span>
+        </button>
+        <input id="compLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="伴奏の音量" data-testid="level-comp">
+      </div>
+    </div>
+
+    <div class="tempo" role="group" aria-label="テンポ">
+      <button id="slower" class="step" type="button" aria-label="テンポを下げる" title="テンポを下げる (↓)" data-testid="tempo-down">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+      </button>
+      <output id="bpm" class="bpm" aria-live="off" data-testid="tempo">
+        <svg class="quarter" viewBox="0 0 12 22" aria-hidden="true"><ellipse cx="4.6" cy="17.6" rx="4.2" ry="3.1" transform="rotate(-22 4.6 17.6)"/><rect x="7.6" y="1" width="1.6" height="16.4"/></svg>
+        <span id="bpmValue">110</span>
+      </output>
+      <button id="faster" class="step" type="button" aria-label="テンポを上げる" title="テンポを上げる (↑)" data-testid="tempo-up">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
+      </button>
+      <button id="origBtn" class="orig" type="button" aria-pressed="false" data-testid="tempo-original">原曲 <span id="origValue">159</span></button>
+    </div>
+
+    <button id="autoBtn" class="toggle" type="button" aria-pressed="false" data-testid="auto">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14l6-6 6 6"/><path d="M4 9l6-6 6 6" opacity=".55"/></svg>
+      <span>自動で上げる</span>
+    </button>
+
+    <button id="notesBtn" class="toggle" type="button" aria-pressed="false" data-testid="notes">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12M4 8h12M4 12h8M4 16h6"/></svg>
+      <span>解説</span>
+    </button>
+
+    <button id="playBtn" class="play" type="button" aria-label="再生" title="再生 / 止める (Space)" data-testid="play">
+      <svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="39"/></svg>
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="tab.js"></script>
+<script src="fretboard.js"></script>
+<script src="audio.js"></script>
+<script src="haptics.js"></script>
+<!-- 曲のデータ。採譜の音が入るので git の管理外の private/ に置く(tools/score/build_player_data.py で作る) -->
+<script src="songs/autumn-leaves.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
