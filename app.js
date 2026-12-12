@@ -17,6 +17,8 @@
   const D_MAX = 36; // フレットの数字の大きさ(px)の上限
   const D_GOOD = 30; // 枠を増やすとき、数字をこの大きさより小さくしない
   const D_MIN = 22;
+  // 枠を縦に収めるために数字を D_MIN より小さくするときの下限(Tab.fitRows)
+  const D_SQUEEZE_MIN = 12;
   // TAB の行の上の見出しの行(4小節ごとの弾き方の名前)の高さ(px)。名前の無い行でも高さを取り、TAB の位置をそろえる
   const HEAD_H = 26;
   // 1行は常に4小節にする(行の区切りが曲の4小節のまとまりと合い、曲の地図とも対応するため)。
@@ -263,17 +265,23 @@
         break;
       }
     }
-    const d = Math.max(D_MIN, Math.min(D_MAX, (avail - F * HEAD_H) / (F * Tab.V.row)));
-    const changed = per !== view.per || F !== view.F || Math.abs(d - view.d) > 0.3 || width !== view.width || !view.rows.length;
+    const dFit = (avail - F * HEAD_H) / (F * Tab.V.row);
+    const rows = per === view.per && view.rows.length ? view.rows : buildRows(per);
+    const fit = Tab.fitRows(rows.map((r) => r.map((b) => song.bars[b])), width, Math.max(D_MIN, Math.min(D_MAX, dFit)), dFit, D_FIT_MIN, D_SQUEEZE_MIN);
+    // 枠の高さは、いちばん高い行に合わせる。行ごとに変えると、行が替わるたびに指板が上下に動くため
+    const frameH = Math.ceil(fit.rowH) + HEAD_H;
+    // 高さの数 px の揺れ(スマホのツールバーの出入りの途中など)では作り直さない。作り直すと見えている行が出し直される
+    const changed = per !== view.per || F !== view.F || Math.abs(fit.d - view.d) > 0.3 || width !== view.width || Math.abs(frameH - view.frameH) > 2 || !view.rows.length;
     const firstVisible = view.slots.find((r) => r != null);
     const keepBar = firstVisible != null && view.rows.length ? view.rows[firstVisible][0] : null;
-    view.per = per;
-    view.F = F;
-    view.d = d;
-    view.width = width;
-    view.frameH = Math.ceil(Tab.V.row * d) + HEAD_H;
     if (changed) {
-      view.rows = buildRows(per);
+      // 作り直さないときは、view.d と view.frameH を描いてある枠と行の値のままにしておく(placeNotes が view.frameH を使う)
+      view.per = per;
+      view.F = F;
+      view.d = fit.d;
+      view.width = width;
+      view.frameH = frameH;
+      view.rows = rows;
       view.rowOf = rowIndexOf(view.rows);
       view.cache.clear();
       els.frames.innerHTML = Array.from({ length: F }, (_, k) => `<div class="frame" data-slot="${k}" style="height:${view.frameH}px"></div>`).join("");

@@ -216,7 +216,8 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 行が枠より広くなったとき(音の詰まった小節を狭い画面で出すとき)は、切らずに縮めて収める */
+/* 行が枠より広くなったとき(音の詰まった小節を狭い画面で出すとき)は、切らずに縮めて収める。
+   枠の高さはこの縮み方を前提に tab.js の rowHeight で計算するので、ここを変えるときは rowHeight も合わせる */
 .frame svg { display: block; max-width: 100%; height: auto; }
 .frames { -webkit-user-select: none; user-select: none; }
 

@@ -94,6 +94,26 @@
     return { d: rowD, bars: out, width: Math.max(width, x) };
   }
 
+  // 行を幅 width の枠に出したときの、画面の上の高さ(px)。
+  // layoutRow で数字を縮めても広いままの行は、CSS(.frame svg の max-width)で幅に合わせて縮むので、その分も入れる
+  function rowHeight(lay, width) {
+    return V.row * lay.d * Math.min(1, width / lay.width);
+  }
+
+  // 枠に出す全部の行の、数字の大きさ d と、いちばん高い行の高さ rowH(px)を決める。
+  // rows: 行ごとの小節の配列。d: 希望の大きさ。dFit: 枠を縦に収められる大きさ。minD: layoutRow の下限。
+  // いちばん高い行が dFit で収まる高さを超えるときは、d を dFit まで下げて、枠の下の指板を再生の帯の上に残す。
+  // ただし dFit が squeezeMin より小さい画面(横向きのスマホなど)は縮めても読めないので、d のままにしてページを送って見る
+  function fitRows(rows, width, d, dFit, minD, squeezeMin) {
+    const tallest = (dd) => rows.reduce((h, bars) => Math.max(h, rowHeight(layoutRow(bars, width, dd, minD), width)), 0);
+    let rowH = tallest(d);
+    if (rowH > V.row * dFit + 0.5 && dFit >= squeezeMin && dFit < d) {
+      d = dFit;
+      rowH = tallest(d);
+    }
+    return { d, rowH };
+  }
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   function chordMarkup(sym) {
@@ -368,5 +388,5 @@
     return `<svg class="tab-row" viewBox="0 0 ${f1(W)} ${f1(H)}" width="${f1(W)}" height="${f1(H)}" aria-hidden="true">${bg.join("")}${lines.join("")}${durs.join("")}${boxes.join("")}${marks.join("")}${digits.join("")}${extra.join("")}${hits.join("")}</svg>`;
   }
 
-  root.PlayerTab = { V, layoutRow, renderRow, beatNeeds, itemWidth, tabBottom, durationLines };
+  root.PlayerTab = { V, layoutRow, rowHeight, fitRows, renderRow, beatNeeds, itemWidth, tabBottom, durationLines };
 })(window);
