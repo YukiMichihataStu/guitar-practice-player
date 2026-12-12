@@ -233,6 +233,42 @@
     return Math.min(max, Math.max(0.4 * d, Math.min(...gaps) * 0.48));
   }
 
+  // 小節の中の拍の位置 t の x。小節の終わり(t が拍の数)は小節の右端
+  function xAtBeat(bar, L, t) {
+    if (t >= bar.beats - 1e-6) return L.x1;
+    const b = Math.max(0, Math.floor(t + 1e-6));
+    return L.beatX[b] + (t - b) * L.beatW[b];
+  }
+
+  // 1小節の、音の長さの線。音は数字の位置から、タイは拍の位置から、その項目の終わりまで引く。
+  // 小節の頭から始まるタイは小節の左端から、小節の終わりまで鳴る項目は右端まで引き、小節線をまたいでも線をつなげる。
+  // 続かずに終わる線は、次の数字の手前で少し空ける。区間の1つ前の小節の灰色の音(番号 dimUntil より前)には引かない。
+  // 決まりの出典: docs/archive/2026-12_練習の道具の見せ方/実装計画.md §2.3
+  function durationLines(bars, k, L, d, dimUntil) {
+    const bar = bars[k];
+    const items = bar.items;
+    const out = [];
+    const h = 0.18 * d;
+    items.forEach((it, i) => {
+      if ((it.k !== "n" && it.k !== "t") || i < dimUntil) return;
+      const end = it.s + it.d;
+      const x1 = it.k === "t" && it.s < 1e-6 ? L.x0 : L.xs[i];
+      let x2 = xAtBeat(bar, L, end);
+      const atBarEnd = end >= bar.beats - 1e-6;
+      const nextBar = k + 1 < bars.length ? bars[k + 1] : null;
+      const continues = atBarEnd ? !nextBar || (nextBar.items.length > 0 && nextBar.items[0].k === "t") : i + 1 < items.length && items[i + 1].k === "t";
+      if (!continues) x2 -= 0.15 * d;
+      if (x2 - x1 < 0.05 * d) return;
+      it.pos.forEach(([s], j) => {
+        const deg = it.deg && it.deg[j];
+        if (!deg) return;
+        const y = (V.tab + (s - 1) * V.gap) * d;
+        out.push(`<rect class="dur deg-${deg.replace("#", "s")}" x="${x1.toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}"/>`);
+      });
+    });
+    return out.join("");
+  }
+
   // 行の SVG。
   // opts.sectionStarts: 区切りの頭の小節番号の集合(二重の小節線を引く)
   // opts.dim: {bar, until} 区間の1つ前の小節で、拾い出しより前の音(番号 until より前)を灰にして形を敷かない
@@ -245,6 +281,7 @@
     const yBottom = tabBottom() * d;
     const bg = [];
     const lines = [];
+    const durs = [];
     const boxes = [];
     const marks = [];
     const digits = [];
@@ -293,10 +330,16 @@
         const x = c === 0 ? Math.max(L.beatX[0] - 0.2 * d, noX + noW + 0.3 * d) : L.beatX[beat] - 0.2 * d;
         extra.push(`<text class="chord" x="${f1(x)}" y="${f1(V.chord * d)}" style="font-size:${f1(0.8 * d)}px">${chordMarkup(sym)}</text>`);
       });
+      // 音の長さの線(タイの続きも含めて、鳴っているあいだ弦の上に度数の色で引く)
+      durs.push(durationLines(bars, k, L, d, dimUntil));
+      // 前の行から続くタイだけは、行の頭でどの音の続きかが分かるように数字を残す
+      const firstNote = bar.items.findIndex((x) => x.k === "n");
+      const keepTieUntil = k === 0 ? (firstNote < 0 ? bar.items.length : firstNote) : 0;
       // 音
       bar.items.forEach((it, i) => {
         const x = L.xs[i];
         const dim = i < dimUntil;
+        if (it.k === "t" && i >= keepTieUntil) return;
         if (it.k === "r") {
           extra.push(dim ? `<g class="pre">${restPath(x, yTab + 2.5 * gap, it.base, it.dots, d)}</g>` : restPath(x, yTab + 2.5 * gap, it.base, it.dots, d));
           return;
@@ -315,13 +358,6 @@
           const cls = (it.k === "t" ? "fret tie" : "fret") + (dim ? " pre" : "");
           digits.push(`<text class="${cls}" data-n="${key}" x="${f1(x)}" y="${f1(y + 0.36 * size)}" style="font-size:${f1(size)}px">${esc(lab)}</text>`);
         });
-        if (it.k === "t") {
-          // タイ: 直前の音から弧を描く。前の小節から続くときは、小節線の手前から描く
-          const x1 = i > 0 ? L.xs[i - 1] + 0.3 * d : L.x0 - 0.8 * d;
-          const x2 = x - 0.45 * d;
-          const y = yTab + (Math.min(...it.pos.map((p) => p[0])) - 1) * gap - 0.5 * d;
-          extra.push(`<path class="tie-arc" d="M${f1(x1)},${f1(y)}Q${f1((x1 + x2) / 2)},${f1(y - 0.4 * d)} ${f1(x2)},${f1(y)}"/>`);
-        }
       });
       extra.push(rhythm(bar, L, d, dimUntil));
       // 押して区間を選ぶ所。小節の全体を押せるようにし、なぞると続けて選べる
@@ -329,8 +365,8 @@
     });
     const last = lay.bars[lay.bars.length - 1];
     lines.push(`<line class="barline" x1="${f1(last.x1 - 0.5)}" y1="${f1(yTab)}" x2="${f1(last.x1 - 0.5)}" y2="${f1(yBottom)}"/>`);
-    return `<svg class="tab-row" viewBox="0 0 ${f1(W)} ${f1(H)}" width="${f1(W)}" height="${f1(H)}" aria-hidden="true">${bg.join("")}${lines.join("")}${boxes.join("")}${marks.join("")}${digits.join("")}${extra.join("")}${hits.join("")}</svg>`;
+    return `<svg class="tab-row" viewBox="0 0 ${f1(W)} ${f1(H)}" width="${f1(W)}" height="${f1(H)}" aria-hidden="true">${bg.join("")}${lines.join("")}${durs.join("")}${boxes.join("")}${marks.join("")}${digits.join("")}${extra.join("")}${hits.join("")}</svg>`;
   }
 
-  root.PlayerTab = { V, layoutRow, renderRow, beatNeeds, itemWidth, tabBottom };
+  root.PlayerTab = { V, layoutRow, renderRow, beatNeeds, itemWidth, tabBottom, durationLines };
 })(window);

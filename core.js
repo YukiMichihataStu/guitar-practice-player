@@ -215,6 +215,34 @@
     return m[1] + acc + m[3].replace("m7b5", "m7(♭5)");
   }
 
+  // 小節 bi のコード ci の次に鳴るコード名。無ければ null。
+  // 同じ小節に次のコードがあればそれ、なければ次の小節の1つ目。
+  // wrap = {last, to}(小節の番号)を渡すと、小節 last の次は小節 to に戻る(区間を繰り返すとき)。
+  function nextChord(song, bi, ci, wrap) {
+    const bar = song.bars[bi];
+    if (!bar) return null;
+    if (ci + 1 < bar.chords.length) return bar.chords[ci + 1];
+    const nb = wrap && bi === wrap.last ? wrap.to : bi + 1;
+    const next = song.bars[nb];
+    return next && next.chords.length ? next.chords[0] : null;
+  }
+
+  // 小節の中の拍 inBar が、コード ci の受け持つ拍の最後の1拍に入っているか。
+  // 受け持ちが1拍以下のコード(1小節に4つ以上)は、後ろ半分だけにする(全部が最後の拍になって、今のコードの音が出なくならないように)
+  function inLastBeatOfChord(bar, ci, inBar) {
+    if (!bar.chords.length) return false;
+    const span = bar.beats / bar.chords.length;
+    const end = (ci + 1) * span;
+    const from = end - Math.min(1, span / 2);
+    return inBar >= from - EPS && inBar < end - EPS;
+  }
+
+  // 指板に白抜きで出す次のコード。最後の拍のあいだで、次のコードがあって今と名前が違うときだけ返し、ほかは null
+  // (39小節の Gm7 から 40小節の Gm7 のように同じ名前なら入れ替えない)
+  function hollowChord(chord, next, late) {
+    return late && next && next !== chord ? next : null;
+  }
+
   function prettyDegree(label) {
     return label.replace("b", "♭").replace("#", "♯");
   }
@@ -254,7 +282,7 @@
 
   const api = {
     SWING, barStarts, swingBeats, swingTime, soloNotes, chordSegments, bassNotes, compHits, drumHits, voicing,
-    noteAt, barAt, eventsIn, prettyChord, prettyDegree, shapePath,
+    noteAt, barAt, eventsIn, prettyChord, prettyDegree, shapePath, nextChord, inLastBeatOfChord, hollowChord,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PlayerCore = api;

@@ -17,6 +17,8 @@
   const D_MAX = 36; // フレットの数字の大きさ(px)の上限
   const D_GOOD = 30; // 枠を増やすとき、数字をこの大きさより小さくしない
   const D_MIN = 22;
+  // TAB の行の上の見出しの行(4小節ごとの弾き方の名前)の高さ(px)。名前の無い行でも高さを取り、TAB の位置をそろえる
+  const HEAD_H = 26;
   // 1行は常に4小節にする(行の区切りが曲の4小節のまとまりと合い、曲の地図とも対応するため)。
   // 狭い画面では行全体を縮めて幅に収め、譜面を切らない。縮める下限はこの値まで
   const D_FIT_MIN = 6;
@@ -201,6 +203,9 @@
     notes: $("notesPanel"),
     board: $("board"),
     legend: $("legend"),
+    chordNow: $("chordNow"),
+    chordNext: $("chordNext"),
+    chordNextName: $("chordNextName"),
     fb: $("fb"),
     dock: $("dock"),
     play: $("playBtn"),
@@ -243,6 +248,8 @@
     els.map.classList.toggle("stacked", width < 600);
     const boardH = Math.round(Math.min(150, Math.max(96, vh * 0.14)));
     document.documentElement.style.setProperty("--board-h", `${boardH}px`);
+    // 見出しの行の高さは、枠の高さの計算と同じ値を CSS に渡す(.row-head)
+    document.documentElement.style.setProperty("--head-h", `${HEAD_H}px`);
     const per = PER_ROW;
     // 再生の帯は画面の幅で折り返すので、実際の高さを測って下の余白に使う
     const dockH = Math.ceil(els.dock.getBoundingClientRect().height) + 12;
@@ -251,12 +258,12 @@
     const avail = vh - 12 - mapH - 12 - boardH - 12 - dockH - 16;
     let F = 2;
     for (let f = 4; f >= 2; f--) {
-      if (avail / (f * Tab.V.row) >= D_GOOD) {
+      if ((avail - f * HEAD_H) / (f * Tab.V.row) >= D_GOOD) {
         F = f;
         break;
       }
     }
-    const d = Math.max(D_MIN, Math.min(D_MAX, avail / (F * Tab.V.row)));
+    const d = Math.max(D_MIN, Math.min(D_MAX, (avail - F * HEAD_H) / (F * Tab.V.row)));
     const changed = per !== view.per || F !== view.F || Math.abs(d - view.d) > 0.3 || width !== view.width || !view.rows.length;
     const firstVisible = view.slots.find((r) => r != null);
     const keepBar = firstVisible != null && view.rows.length ? view.rows[firstVisible][0] : null;
@@ -264,7 +271,7 @@
     view.F = F;
     view.d = d;
     view.width = width;
-    view.frameH = Math.ceil(Tab.V.row * d);
+    view.frameH = Math.ceil(Tab.V.row * d) + HEAD_H;
     if (changed) {
       view.rows = buildRows(per);
       view.rowOf = rowIndexOf(view.rows);
@@ -313,6 +320,11 @@
     return svg;
   }
 
+  // 行の見出し: その行が入る曲の地図の4小節に付いた、弾き方の名前(解説の name)。テーマの行は空
+  function rowHeading(rowIdx) {
+    return notesBlocks(rowIdx).map((b) => b.name).filter(Boolean).join("、");
+  }
+
   function frameEls() {
     return els.frames.querySelectorAll(".frame");
   }
@@ -321,7 +333,7 @@
     const frames = frameEls();
     next.forEach((row, k) => {
       if (!force && view.slots[k] === row) return;
-      frames[k].innerHTML = row == null ? "" : rowSvg(row);
+      frames[k].innerHTML = row == null ? "" : `<p class="row-head">${escapeHtml(rowHeading(row))}</p>${rowSvg(row)}`;
       frames[k].dataset.row = row == null ? "" : String(row);
     });
     view.slots = next.slice();
@@ -744,6 +756,7 @@
       const note = song.notes[String(n)];
       return {
         title: endBar > n ? `${n}〜${endBar}小節` : `${n}小節`,
+        name: typeof note.name === "string" ? note.name : "",
         points: Array.isArray(note.points) ? note.points : [],
         roles: Array.isArray(note.roles) ? note.roles : [],
       };
@@ -814,27 +827,41 @@
     els.legend.innerHTML = DEG_ORDER.filter((d) => used.has(d)).map((d) => `<div class="legend-item"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path class="deg deg-${d.replace("#", "s")}" d="${Core.shapePath(d, 0, 0, 8)}"/></svg><span class="legend-name">${escapeHtml(Core.prettyDegree(d))}</span></div>`).join("");
   }
 
+  // 指板と、今と次のコード名。描き直すのは小節、コード、最後の拍に入ったかのどれかが変わったときだけ
+  // (今の音ごとには描き直さない。player/fretboard.js の冒頭の決まり)。
+  // late: 今のコードの最後の1拍のあいだ。指板の薄い今のコードの音を次のコードの音の白抜きに替え、次のコード名を濃くする
   let fbKey = "";
-  function renderFretboard(bar, chordIdx, force) {
-    const key = `${bar}:${chordIdx}:${els.fb.clientWidth}`;
+  let fbBar = -1; // 指板に出している小節(再生中に小節が替わったかを見る)
+  function renderFretboard(bar, chordIdx, force, late) {
+    // 区間を変えると、区間の最後の小節の次のコード(繰り返しの戻り先)が変わるので、区間も鍵に入れる
+    const key = `${bar}:${chordIdx}:${late ? 1 : 0}:${els.fb.clientWidth}:${state.range ? rangeKey(state.range) : ""}`;
     if (!force && key === fbKey) return;
     fbKey = key;
+    fbBar = bar;
     const b = song.bars[bar];
-    const chord = b.chords[Math.min(chordIdx, b.chords.length - 1)];
+    const ci = Math.min(chordIdx, b.chords.length - 1);
+    const chord = b.chords[ci];
+    const next = Core.nextChord(song, bar, ci, state.range ? { last: state.range.last, to: preBar(state.range) } : null);
+    const hollow = Core.hollowChord(chord, next, late);
     const h = els.board.clientHeight;
-    els.fb.innerHTML = Fretboard.render(song, b, chord, els.fb.clientWidth, h);
+    els.fb.innerHTML = Fretboard.render(song, b, chord, els.fb.clientWidth, h, hollow);
+    els.chordNow.textContent = chord ? Core.prettyChord(chord) : "";
+    els.chordNextName.textContent = next ? Core.prettyChord(next) : "";
+    els.chordNext.style.visibility = next ? "visible" : "hidden";
+    els.chordNext.classList.toggle("soon", !!hollow);
   }
 
   function renderFretboardNow(force) {
-    if (audio.state.playing && now.bar >= 0) return renderFretboard(now.bar, nowChordIdx, force);
+    if (audio.state.playing && now.bar >= 0) return renderFretboard(now.bar, nowChordIdx, force, nowLate);
     const bar = state.range ? state.range.first : Math.min(state.cursor, nBars - 1);
-    renderFretboard(bar, 0, force);
+    renderFretboard(bar, 0, force, false);
   }
 
   // ---- 再生 ----
   let busy = false;
   let rafId = 0;
   let nowChordIdx = 0;
+  let nowLate = false;
   let startBar = 0;
   let uiPlaying = false;
 
@@ -910,11 +937,13 @@
         const inBar = pos.beat - starts[bar];
         const beat = Math.min(song.bars[bar].beats - 1, Math.floor(inBar + 1e-6));
         const cIdx = Math.min(song.bars[bar].chords.length - 1, Math.floor(inBar / (song.bars[bar].beats / song.bars[bar].chords.length) + 1e-6));
+        const late = Core.inLastBeatOfChord(song.bars[bar], cIdx, inBar);
         follow(view.rowOf[bar]);
         setNow(bar, `${bar}-${beat}`, pos.note ? `${pos.note.bar}-${pos.note.item}` : null);
-        if (cIdx !== nowChordIdx || fbKey.split(":")[0] !== String(bar)) {
+        if (cIdx !== nowChordIdx || late !== nowLate || fbBar !== bar) {
           nowChordIdx = cIdx;
-          renderFretboard(bar, cIdx, false);
+          nowLate = late;
+          renderFretboard(bar, cIdx, false, late);
         }
       }
     }
@@ -937,6 +966,7 @@
       if (audio.state.ended) state.cursor = 0;
       setNow(-1, null, null);
       nowChordIdx = 0;
+      nowLate = false;
       renderFretboardNow(false);
       releaseWakeLater();
     }

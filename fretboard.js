@@ -1,6 +1,8 @@
 // 指板(0〜15フレット)。小節が替わったときだけ描き直す。今の音ごとには変えない
 // (TAB の今の音と合わせて、音の速さで動く印が2か所にならないようにする。設計の議論で決めた)。
 // 出すもの: その小節で手が動く範囲(8フレット)、今のコードの音(薄く)、その小節で弾く音(濃く、黒の縁)。
+// 今のコードの最後の拍のあいだは、薄い今のコードの音の代わりに次のコードの音を白抜きで出す
+// (同じ範囲に重ねず入れ替えるので、形の数は増えない。docs/archive/2026-12_練習の道具の見せ方/実装計画.md §2.1)。
 // ポジションマーク(丸)は描かない。R の度数の形(円)と読み違えるため。
 (function (root) {
   "use strict";
@@ -26,8 +28,9 @@
     return hit ? hit[0] : null;
   }
 
-  // bar: 曲のデータの小節、chord: 今のコード名、width/height: px
-  function render(song, bar, chord, width, height) {
+  // bar: 曲のデータの小節、chord: 今のコード名、width/height: px、
+  // nextChord: 渡したときは、今のコードの音の代わりに次のコードの音を白抜きで出す
+  function render(song, bar, chord, width, height, nextChord) {
     const legendW = 0;
     const left = 30 + legendW;
     const right = width - 12;
@@ -69,14 +72,16 @@
       parts.push(`<text class="fb-no" x="${(left + (f - 0.5) * cell).toFixed(1)}" y="${(bottom + 22).toFixed(1)}">${f}</text>`);
     }
     const r = Math.min(cell * 0.36, stringGap * 0.5);
-    const info = chord ? song.chords[chord] : null;
+    const hollow = !!(nextChord && song.chords[nextChord]);
+    const info = hollow ? song.chords[nextChord] : chord ? song.chords[chord] : null;
     if (info && win) {
       for (let s = 1; s <= 6; s++) {
         for (let f = win.first; f <= win.last; f++) {
           if (played.has(`${s}-${f}`)) continue;
           const deg = degreeOf(info, OPEN[s - 1] + f);
           if (!deg) continue;
-          parts.push(`<path class="deg deg-${deg.replace("#", "s")} fb-tone" d="${Core.shapePath(deg, xOf(f), yOf(s), r * 0.72)}"/>`);
+          const cls = hollow ? "fb-next" : "fb-tone";
+          parts.push(`<path class="deg deg-${deg.replace("#", "s")} ${cls}" d="${Core.shapePath(deg, xOf(f), yOf(s), r * 0.72)}"/>`);
         }
       }
     }

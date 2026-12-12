@@ -203,6 +203,19 @@ button {
   overflow: hidden;
 }
 .frame + .frame { border-top: 1px solid var(--c-line-divider); }
+/* 4小節ごとの見出し: TAB の行の上に、その4小節の弾き方の名前を出す。名前の無い行(テーマ)でも高さを取る。高さは app.js の HEAD_H を --head-h で受ける */
+.row-head {
+  height: var(--head-h, 26px);
+  margin: 0;
+  padding-top: 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* 行が枠より広くなったとき(音の詰まった小節を狭い画面で出すとき)は、切らずに縮めて収める */
 .frame svg { display: block; max-width: 100%; height: auto; }
 .frames { -webkit-user-select: none; user-select: none; }
@@ -234,7 +247,8 @@ button {
 .tab-row .pre .rest-line { stroke: var(--c-pre); }
 .tab-row .stem.pre { stroke: var(--c-pre); }
 .tab-row .beam.pre { fill: var(--c-pre); }
-.tab-row .tie-arc { fill: none; stroke: var(--c-ink-2); stroke-width: 1.4; }
+/* 音の長さの線: 数字の右に、鳴っているあいだだけ度数の色で引く(数字の白い下地の下に描く) */
+.tab-row .dur { fill-opacity: 0.85; }
 .tab-row .stem { stroke: var(--c-stem); }
 .tab-row .beam, .tab-row .ink, .tab-row .rest { fill: var(--c-stem); }
 .tab-row .rest-line { fill: none; stroke: var(--c-stem); stroke-linecap: round; }
@@ -343,6 +357,21 @@ button {
 .legend-item svg { width: 18px; height: 18px; flex: none; overflow: visible; }
 .legend-item .deg { fill-opacity: 0.85; }
 .legend-name { font-size: 15px; font-family: var(--font-acc); }
+/* 今と次のコード名: 度数の凡例と指板のあいだ。2行の高さを先に取り、次が無いときは矢印の行を隠すだけにする */
+.chord-names {
+  width: 128px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.chord-names p { margin: 0; line-height: 1; white-space: nowrap; font-family: var(--font-acc); }
+.chord-now { height: 30px; font-size: 30px; font-weight: 700; color: var(--c-ink); }
+.chord-next { height: 20px; display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; color: var(--c-ink-2); }
+.chord-next svg { width: 18px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+/* 今のコードの最後の拍: 次のコード名を濃く太くする(指板の白抜きと同じ時に) */
+.chord-next.soon { color: var(--c-ink); font-weight: 700; }
 .fb { flex: 1; min-width: 0; }
 .fb svg { display: block; }
 .fretboard-svg .fb-neck { fill: var(--c-fill-fretboard); }
@@ -352,6 +381,20 @@ button {
 .fretboard-svg .fb-string { stroke: var(--c-line-staff); stroke-width: 1; }
 .fretboard-svg .fb-no { fill: var(--c-ink-2); font-size: 15px; text-anchor: middle; font-family: var(--font); }
 .fretboard-svg .fb-tone { fill-opacity: 0.3; }
+/* 次のコードの音(今のコードの最後の拍のあいだだけ): 白の塗りに度数の色の縁 */
+.fretboard-svg .fb-next { fill: var(--c-page); stroke-width: 2; }
+.fretboard-svg .fb-next.deg-R { stroke: var(--deg-R); }
+.fretboard-svg .fb-next.deg-b9 { stroke: var(--deg-b9); }
+.fretboard-svg .fb-next.deg-9 { stroke: var(--deg-9); }
+.fretboard-svg .fb-next.deg-b3, .fretboard-svg .fb-next.deg-s9 { stroke: var(--deg-b3); }
+.fretboard-svg .fb-next.deg-3 { stroke: var(--deg-3); }
+.fretboard-svg .fb-next.deg-11 { stroke: var(--deg-11); }
+.fretboard-svg .fb-next.deg-b5, .fretboard-svg .fb-next.deg-s11 { stroke: var(--deg-b5); }
+.fretboard-svg .fb-next.deg-5 { stroke: var(--deg-5); }
+.fretboard-svg .fb-next.deg-b13 { stroke: var(--deg-b13); }
+.fretboard-svg .fb-next.deg-13 { stroke: var(--deg-13); }
+.fretboard-svg .fb-next.deg-b7 { stroke: var(--deg-b7); }
+.fretboard-svg .fb-next.deg-7 { stroke: var(--deg-7); }
 .fretboard-svg .deg-solid { stroke: var(--c-ink); stroke-width: 1.2; }
 
 /* ---- 再生の帯(下に浮かせる) ---- */
@@ -535,7 +578,12 @@ button {
 @media (max-width: 640px) {
   :root { --side: 12px; --legend-w: 0px; }
   .legend { display: none; }
-  .board { gap: 0; }
+  .board { gap: 4px; }
+  .chord-names { width: 84px; gap: 6px; }
+  /* 長いコード名(Am7(♭5))でも 84px に収まる大きさ */
+  .chord-now { height: 20px; font-size: 20px; }
+  .chord-next { height: 16px; font-size: 16px; gap: 4px; }
+  .chord-next svg { width: 14px; height: 11px; }
   .bpm { font-size: 30px; min-width: 88px; }
   .notes-panel { grid-template-columns: 1fr; row-gap: 12px; }
   .notes-panel .roles { border-left: 0; padding-left: 0; }
