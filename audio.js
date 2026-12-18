@@ -281,7 +281,7 @@
         g.gain.setTargetAtTime(0, when + 0.005, 0.12);
       } else {
         hp.frequency.value = 8000;
-        g.gain.setValueAtTime(0.45, when);
+        g.gain.setValueAtTime(Core.hatLevel(hit), when);
         g.gain.setTargetAtTime(0, when + 0.005, 0.025);
       }
       src.connect(hp).connect(g).connect(buses.drums.node);

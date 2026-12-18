@@ -8,6 +8,11 @@
   const SWING = 0.64;
   const EPS = 1e-6;
 
+  // 曲のデータの feel が "straight" の曲(ジャズ以外。跳ねない8分音符で、伴奏はバラード調)かどうか
+  function isStraight(song) {
+    return song.feel === "straight";
+  }
+
   function frac(x) {
     return x - Math.floor(x + EPS);
   }
@@ -51,7 +56,7 @@
 
   // ソロの音を、鳴らす時刻の順に並べる。和音は低い弦から少しずつずらして鳴らすので、弦の情報も渡す。
   function soloNotes(song, ratio) {
-    const r = ratio == null ? SWING : ratio;
+    const r = ratio == null ? (isStraight(song) ? 0.5 : SWING) : ratio;
     const starts = barStarts(song);
     const straight = swingBeats(song, starts);
     const out = [];
@@ -125,6 +130,12 @@
       const third = pick("3", "b3", "9", "11");
       const fifth = pick("5", "b5");
       const seventh = pick("7", "b7", "13", "5");
+      if (isStraight(song)) {
+        // 跳ねないバラード: 根音を長く伸ばし、3拍以上のコードは3拍目に5度を伸ばす。半音で寄る歩きは入れない
+        out.push({ t: seg.t, len: Math.min(seg.len, 2) * 0.95, midi: [root] });
+        if (seg.len > 2) out.push({ t: seg.t + 2, len: (seg.len - 2) * 0.95, midi: [nearest(root + 7, fifth, 28, 50)] });
+        return;
+      }
       let line;
       if (seg.len >= 4) {
         const mid = same ? [nearest(root + 7, fifth, 28, 50), nearest(root + 10, seventh, 28, 50)]
@@ -169,7 +180,11 @@
     for (const seg of chordSegments(song)) {
       const v = voicing(song.chords[seg.sym], center);
       center = Math.round(v.reduce((a, b) => a + b, 0) / v.length);
-      if (seg.len >= 4) {
+      if (isStraight(song)) {
+        // 跳ねないバラード: 和音を頭と(3拍以上のコードなら)3拍目で長く鳴らす
+        out.push({ t: seg.t, len: Math.min(seg.len, 2) * 0.95, midi: v });
+        if (seg.len > 2) out.push({ t: seg.t + 2, len: (seg.len - 2) * 0.95, midi: v });
+      } else if (seg.len >= 4) {
         out.push({ t: seg.t, len: 0.9, midi: v });
         out.push({ t: seg.t + 1 + SWING, len: 0.6, midi: v });
       } else {
@@ -179,10 +194,28 @@
     return out;
   }
 
+  // ハイハットの音量。跳ねない曲の8分のハイハットは accent(強い拍)と soft(裏)で変え、ジャズのハイハット(印が無い)は 0.45
+  function hatLevel(hit) {
+    if (hit.soft) return 0.16;
+    return hit.accent === false ? 0.3 : 0.45;
+  }
+
   // ドラムはライドを 1、2、2の裏、3、4、4の裏、ハイハットを 2 と 4 で鳴らす。
   function drumHits(song) {
     const total = barStarts(song).at(-1);
     const out = [];
+    if (isStraight(song)) {
+      // 跳ねないバラード: ハイハットを8分音符で刻み、2拍と4拍を強く、裏を弱くする
+      // 強い拍は小節の中の2拍目と4拍目(3/4 や 2/4 の小節が入っても、次の小節の頭から数え直す)
+      const starts = barStarts(song);
+      song.bars.forEach((bar, bi) => {
+        for (let k = 0; k < bar.beats; k++) {
+          out.push({ t: starts[bi] + k, kind: "hat", accent: k % 2 === 1 });
+          out.push({ t: starts[bi] + k + 0.5, kind: "hat", soft: true });
+        }
+      });
+      return out;
+    }
     for (let b = 0; b < total; b++) {
       out.push({ t: b, kind: "ride", accent: b % 2 === 1 });
       if (b % 2 === 1) {
@@ -302,7 +335,7 @@
   }
 
   const api = {
-    SWING, barStarts, swingBeats, swingTime, soloNotes, chordSegments, bassNotes, compHits, drumHits, voicing,
+    SWING, isStraight, hatLevel, barStarts, swingBeats, swingTime, soloNotes, chordSegments, bassNotes, compHits, drumHits, voicing,
     noteAt, barAt, eventsIn, prettyChord, prettyDegree, shapePath, nextChord, inLastBeatOfChord, hollowChord,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
