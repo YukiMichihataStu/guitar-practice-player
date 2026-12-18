@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>枯葉 — ギター練習</title>
-<meta name="description" content="枯葉のテーマとアドリブを、テンポを変えて区間を繰り返しながら TAB と指板で練習する。">
+<meta name="description" content="ジャズギターの曲を、テンポを変えて区間を繰り返しながら TAB と指板で練習する。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -94,7 +94,18 @@
 <script src="audio.js"></script>
 <script src="haptics.js"></script>
 <!-- 曲のデータ。採譜の音が入るので git の管理外の private/ に置く(tools/score/build_player_data.py で作る) -->
-<script src="songs/autumn-leaves.js"></script>
+<script>
+  // 曲は ?song=<ID> で選ぶ。無いか知らない ID のときは枯葉。document.write は、app.js より前に曲のデータを読み込んでおくため
+  (function () {
+    var songs = {
+      "autumn-leaves": "songs/autumn-leaves.js",
+      "dont-dream-its-over": "songs/dont-dream-its-over.js"
+    };
+    var id = new URLSearchParams(window.location.search).get("song");
+    var src = Object.prototype.hasOwnProperty.call(songs, id) ? songs[id] : songs["autumn-leaves"];
+    document.write('<script src="' + src + '"><\/script>');
+  })();
+</script>
 <script src="app.js"></script>
 </body>
 </html>

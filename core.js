@@ -110,13 +110,21 @@
     segs.forEach((seg, i) => {
       const info = song.chords[seg.sym];
       const next = segs[i + 1] ? song.chords[segs[i + 1].sym] : info;
-      const root = bassRoot(info.root);
-      const nextRoot = bassRoot(next.root);
+      const root = bassRoot(info.bass ?? info.root);
+      const nextRoot = bassRoot(next.bass ?? next.root);
       const approach = (k) => (k % 2 === 0 ? nextRoot - 1 : nextRoot + 1);
       const same = i > 0 && segs[i - 1].sym === seg.sym;
-      const third = toneOf(info, "3") ?? toneOf(info, "b3");
-      const fifth = toneOf(info, "5") ?? toneOf(info, "b5");
-      const seventh = toneOf(info, "7") ?? toneOf(info, "b7");
+      // sus2・sus4 には3度が、三和音・add9・6・dim7 には7度が無い。無いときは近い音を使い、ベースの音が空にならないようにする
+      const pick = (...degs) => {
+        for (const d of degs) {
+          const t = toneOf(info, d);
+          if (t !== null) return t;
+        }
+        return info.root;
+      };
+      const third = pick("3", "b3", "9", "11");
+      const fifth = pick("5", "b5");
+      const seventh = pick("7", "b7", "13", "5");
       let line;
       if (seg.len >= 4) {
         const mid = same ? [nearest(root + 7, fifth, 28, 50), nearest(root + 10, seventh, 28, 50)]
@@ -138,8 +146,17 @@
     "7": ["3", "13", "b7", "9"],
     maj7: ["3", "5", "7", "9"],
     m7b5: ["b3", "b5", "b7", "R"],
+    maj: ["3", "5", "R"],
+    m: ["b3", "5", "R"],
+    add9: ["3", "5", "9", "R"],
+    "6": ["3", "5", "13", "9"],
+    m9: ["b3", "b7", "9", "5"],
+    sus2: ["9", "5", "R"],
+    sus4: ["11", "5", "R"],
+    dim7: ["b3", "b5", "13", "R"],
+    "maj#11": ["3", "5", "#11", "R"],
   };
-  const SEMI = { R: 0, 9: 2, b3: 3, 3: 4, b5: 6, 5: 7, 13: 9, b7: 10, 7: 11 };
+  const SEMI = { R: 0, 9: 2, b3: 3, 3: 4, 11: 5, b5: 6, "#11": 6, 5: 7, 13: 9, b7: 10, 7: 11 };
 
   function voicing(info, center) {
     return VOICING[info.quality].map((d) => nearest(center, (info.root + SEMI[d]) % 12, 52, 69)).sort((a, b) => a - b);
@@ -212,7 +229,11 @@
     const m = /^([A-G])([b#]?)(.*)$/.exec(sym);
     if (!m) return sym;
     const acc = { b: "♭", "#": "♯", "": "" }[m[2]];
-    return m[1] + acc + m[3].replace("m7b5", "m7(♭5)");
+    const rest = m[3]
+      .replace("m7b5", "m7(♭5)")
+      .replace("(#11)", "(♯11)")
+      .replace(/\/([A-G])([b#])/, (_, n, a) => `/${n}${a === "b" ? "♭" : "♯"}`); // 分数コードのベースの音
+    return m[1] + acc + rest;
   }
 
   // 小節 bi のコード ci の次に鳴るコード名。無ければ null。
