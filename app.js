@@ -41,8 +41,21 @@
   function showLoadError() {
     $("scoreError").hidden = false;
     for (const b of document.querySelectorAll("#dock button, #dock input")) b.disabled = true;
+    initSongSelect();
     $("playBtn").setAttribute("aria-disabled", "true");
     $("reload").addEventListener("click", () => window.location.reload());
+  }
+
+  function initSongSelect() {
+    const sel = $("songSelect");
+    const list = Array.isArray(window.PLAYER_SONGS) ? window.PLAYER_SONGS : [];
+    if (!sel || !list.length) return;
+    sel.innerHTML = list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join("");
+    if (window.PLAYER_SONG_ID) sel.value = window.PLAYER_SONG_ID;
+    sel.addEventListener("change", () => {
+      const nextUrl = Core.songSwitchUrl(window.location.href, window.PLAYER_SONG_ID, sel.value);
+      if (nextUrl) window.location.href = nextUrl;
+    });
   }
 
   document.title = `${song.title} — ギター練習`;
@@ -425,13 +438,19 @@
   function buildMap() {
     els.sectionChips.innerHTML = longSections.map((sec, i) => {
       const firstIdx = indexOfN.has(sec.first) ? indexOfN.get(sec.first) : 0;
-      return `<button class="sec-chip" type="button" data-sec="${i}" data-bar="${firstIdx}" data-testid="sec-${i}">${escapeHtml(sectionNames[i] || sec.label)}</button>`;
+      const tone = i % 5;
+      return `<button class="sec-chip sec-tone-${tone}" type="button" data-sec="${i}" data-bar="${firstIdx}" data-testid="sec-${i}"><span class="sec-dot" aria-hidden="true"></span>${escapeHtml(sectionNames[i] || sec.label)}</button>`;
     }).join("");
 
+    const tones = Core.sectionTones(mapRows.map((bars) => {
+      const body = bars.filter(isLong);
+      return sectionOfBar(body.length ? body[0] : bars[0]);
+    }), 5);
     els.mapRows.innerHTML = mapRows.map((bars, m) => {
       const first = song.bars[bars[0]].n;
       const last = song.bars[bars[bars.length - 1]].n;
-      return `<button class="map-block" type="button" data-row="${m}" data-testid="map-row-${m}" aria-label="${first}〜${last}小節" title="${first}〜${last}小節"></button>`;
+      const { sec, tone, isStart } = tones[m];
+      return `<button class="map-block sec-tone-${tone}${isStart ? " sec-start" : ""}" type="button" data-row="${m}" data-sec="${sec}" data-testid="map-row-${m}" aria-label="${first}〜${last}小節" title="${first}〜${last}小節"></button>`;
     }).join("");
 
     els.totalBarLabel.textContent = `${song.bars[nBars - 1].n}小節`;
@@ -1245,6 +1264,7 @@
   const isSpace = (e) => e.key === " " || e.code === "Space";
   document.addEventListener("keydown", (e) => {
     if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (e.target instanceof HTMLInputElement && e.target.type === "range" && e.key.startsWith("Arrow")) return;
     if (isSpace(e) || e.key === "PageDown") {
       e.preventDefault();
@@ -1290,6 +1310,7 @@
   });
 
   // ---- 初めの表示 ----
+  initSongSelect();
   els.origValue.textContent = String(ORIG);
   buildMap();
   buildLegend();

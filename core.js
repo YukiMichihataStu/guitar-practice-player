@@ -334,9 +334,30 @@
     return "M" + pts.map((p) => `${f(p[0] + ox)},${f(p[1] + oy)}`).join("L") + "Z";
   }
 
+  // 進行バーの各ブロックについて、区切りの色番号(0..paletteCount-1)と区切りの境目(isStart)を返す
+  function sectionTones(sectionIndices, paletteCount) {
+    const n = paletteCount > 0 ? paletteCount : 5;
+    let prev = -1;
+    return sectionIndices.map((raw) => {
+      const sec = raw >= 0 ? raw : 0;
+      const isStart = prev >= 0 && sec !== prev;
+      prev = sec;
+      return { sec, tone: sec % n, isStart };
+    });
+  }
+
+  // 曲切り替え時の遷移先 URL。同じ曲か空なら null を返す
+  function songSwitchUrl(currentHref, currentId, nextId) {
+    if (!nextId || nextId === currentId) return null;
+    const url = new URL(currentHref);
+    url.searchParams.set("song", nextId);
+    return url.toString();
+  }
+
   const api = {
     SWING, isStraight, hatLevel, barStarts, swingBeats, swingTime, soloNotes, chordSegments, bassNotes, compHits, drumHits, voicing,
     noteAt, barAt, eventsIn, prettyChord, prettyDegree, shapePath, nextChord, inLastBeatOfChord, hollowChord,
+    sectionTones, songSwitchUrl,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PlayerCore = api;

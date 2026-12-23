@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>枯葉 — ギター練習</title>
 <meta name="description" content="ジャズギターの曲を、テンポを変えて区間を繰り返しながら TAB と指板で練習する。">
-<link rel="stylesheet" href="style.css?v=20261223">
+<link rel="stylesheet" href="style.css?v=20261223b">
 </head>
 <body>
 <main id="app">
@@ -58,8 +58,15 @@
 
     <!-- Moises型 3段コントローラー(方向B: ミニマル白地) -->
     <div class="dock-in">
-      <div id="sectionRow" class="sec-row" aria-label="区切り">
-        <div id="sectionChips" class="sec-chips"></div>
+      <div id="sectionRow" class="sec-row" aria-label="曲と区切り">
+        <div class="sec-nav">
+          <div class="song-picker">
+            <select id="songSelect" class="song-select" aria-label="曲を選ぶ" data-testid="song-select"></select>
+            <svg class="song-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>
+          </div>
+          <span class="sec-sep" aria-hidden="true"></span>
+          <div id="sectionChips" class="sec-chips"></div>
+        </div>
         <div class="range-status">
           <span id="rangeLabel" class="range-label" data-testid="range-label">通し再生</span>
           <button id="clearRange" class="clear-range" type="button" aria-label="選ぶのをやめる" title="選ぶのをやめる (Esc)" data-testid="clear-range" hidden>
@@ -128,26 +135,28 @@
   </div>
 </div>
 
-<script src="core.js?v=20261223"></script>
+<script src="core.js?v=20261223b"></script>
 <script src="tab.js?v=20261223"></script>
 <script src="fretboard.js?v=20261223"></script>
 <script src="audio.js?v=20261223"></script>
 <script src="haptics.js?v=20261223"></script>
 <!-- 曲のデータ。採譜の音が入る曲は git の管理外の private/ に、自作の編曲は songs/ に置く(tools/score/build_player_data.py で作る) -->
 <script>
-  // 曲は ?song=<ID> で選ぶ。無いか知らない ID のときは枯葉。document.write は、app.js より前に曲のデータを読み込んでおくため
+  // 曲は ?song=<ID> で選ぶ。無いか知らない ID のときは先頭(枯葉)。document.write は、app.js より前に曲のデータを読み込んでおくため
   (function () {
-    var songs = {
-      "autumn-leaves": "songs/autumn-leaves.js",
-      "autumn-leaves-solo": "songs/autumn-leaves-solo.js",
-      "autumn-leaves-full-solo": "songs/autumn-leaves-full-solo.js",
-      "dont-dream-its-over": "songs/dont-dream-its-over.js"
-    };
+    var list = [
+      { id: "autumn-leaves", title: "枯葉", src: "songs/autumn-leaves.js" },
+      { id: "autumn-leaves-solo", title: "枯葉(ソロギター)", src: "songs/autumn-leaves-solo.js" },
+      { id: "autumn-leaves-full-solo", title: "枯葉(フル・ソロ)", src: "songs/autumn-leaves-full-solo.js" },
+      { id: "dont-dream-its-over", title: "Don't Dream It's Over", src: "songs/dont-dream-its-over.js" }
+    ];
+    window.PLAYER_SONGS = list;
     var id = new URLSearchParams(window.location.search).get("song");
-    var src = Object.prototype.hasOwnProperty.call(songs, id) ? songs[id] : songs["autumn-leaves"];
-    document.write('<script src="' + src + '"><\/script>');
+    var found = list.find(function (s) { return s.id === id; }) || list[0];
+    window.PLAYER_SONG_ID = found.id;
+    document.write('<script src="' + found.src + '"><\/script>');
   })();
 </script>
-<script src="app.js?v=20261223"></script>
+<script src="app.js?v=20261223b"></script>
 </body>
 </html>

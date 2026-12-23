@@ -50,6 +50,13 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --font-acc: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
 
+  /* 区切りごとの進行バーとドットの色(白地に馴染み、選択中の藍色や墨黒より控えめにする) */
+  --sec-0-bar: #c8d7e6; --sec-0-dot: #4b7399;
+  --sec-1-bar: #c4ddd3; --sec-1-dot: #45826c;
+  --sec-2-bar: #e7d6ba; --sec-2-dot: #b07d3a;
+  --sec-3-bar: #e2cbd7; --sec-3-dot: #9b617d;
+  --sec-4-bar: #d4d1e8; --sec-4-dot: #6f67a3;
+
   --side: 28px;
   --dock-h: 156px;
   --board-h: 112px;
@@ -433,12 +440,63 @@ button {
   gap: 8px;
 }
 
-/* 1段目: セクションチップ + 状態 */
+/* 1段目: 曲を選ぶ + セクションチップ + 状態 */
 .sec-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+.sec-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.song-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.song-select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--c-line-control);
+  border-radius: 8px;
+  background: var(--c-page);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  max-width: 190px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 0.14s, border-color 0.14s;
+}
+.song-select:hover { background: var(--c-fill-hover); border-color: var(--c-ink-2); }
+.song-select:active { background: var(--c-fill-pressed); }
+.song-select:disabled { color: var(--c-ink-off); border-color: var(--c-line-divider); cursor: default; }
+.song-chev {
+  position: absolute;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--c-ink-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.sec-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--c-line-divider);
+  flex: none;
 }
 .sec-chips {
   display: flex;
@@ -458,10 +516,24 @@ button {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
   flex: none;
   transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), background-color 0.14s, color 0.14s, border-color 0.14s;
 }
+.sec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.sec-tone-0 .sec-dot { background: var(--sec-0-dot); }
+.sec-tone-1 .sec-dot { background: var(--sec-1-dot); }
+.sec-tone-2 .sec-dot { background: var(--sec-2-dot); }
+.sec-tone-3 .sec-dot { background: var(--sec-3-dot); }
+.sec-tone-4 .sec-dot { background: var(--sec-4-dot); }
 .sec-chip:hover { border-color: var(--c-line-control); color: var(--c-ink); }
 .sec-chip.is-now {
   border-color: var(--c-ink);
@@ -764,6 +836,7 @@ button {
   display: flex;
   align-items: center;
 }
+.map-block.sec-start { margin-left: 6px; }
 .map-block::before {
   content: "";
   display: block;
@@ -773,10 +846,15 @@ button {
   background: var(--c-line-divider);
   transition: height 0.1s, background-color 0.1s;
 }
-.map-block:hover::before { background: var(--c-line-control); height: 8px; }
-.map-block.is-view::before { background: var(--c-line-control); }
-.map-block.in-range::before { background: var(--c-accent); height: 8px; }
-.map-block.is-now::before { background: var(--c-ink); height: 8px; }
+.map-block.sec-tone-0::before { background: var(--sec-0-bar); }
+.map-block.sec-tone-1::before { background: var(--sec-1-bar); }
+.map-block.sec-tone-2::before { background: var(--sec-2-bar); }
+.map-block.sec-tone-3::before { background: var(--sec-3-bar); }
+.map-block.sec-tone-4::before { background: var(--sec-4-bar); }
+.map-block:hover::before { filter: brightness(0.92); height: 8px; }
+.map-block.is-view::before { filter: brightness(0.9); }
+.map-block.in-range::before { background: var(--c-accent); filter: none; height: 8px; }
+.map-block.is-now::before { background: var(--c-ink); filter: none; height: 8px; }
 .map-block:active::before,
 .map-block.is-view:active::before,
 .map-block.in-range:active::before,
@@ -816,6 +894,8 @@ button {
   .notes-panel .roles { border-left: 0; padding-left: 0; }
   .orig-chip { padding: 0 8px; font-size: 12px; }
   .sec-row { flex-wrap: wrap; gap: 6px; }
+  .sec-nav { flex: 1 0 100%; }
+  .song-select { max-width: 140px; font-size: 12.5px; }
   .tlabel { min-width: 34px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
