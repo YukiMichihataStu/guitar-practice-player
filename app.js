@@ -114,7 +114,8 @@
   const state = {
     bpm: song.bpmDefault,
     range: null, // {first, last} 小節の番号(配列の位置)
-    parts: { solo: true, comp: true },
+    // 既定値(ソロギター編曲は伴奏オフ)。保存済みの選択があれば loadSaved() で上書きする
+    parts: { solo: true, comp: !song.soloGuitar },
     levels: { solo: 100, comp: 100 }, // 音量(%)。100 が元の大きさ
     auto: false,
     autoBase: 0,
