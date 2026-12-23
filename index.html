@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>枯葉 — ギター練習</title>
 <meta name="description" content="ジャズギターの曲を、テンポを変えて区間を繰り返しながら TAB と指板で練習する。">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261223">
 </head>
 <body>
 <main id="app">
@@ -128,11 +128,11 @@
   </div>
 </div>
 
-<script src="core.js"></script>
-<script src="tab.js"></script>
-<script src="fretboard.js"></script>
-<script src="audio.js"></script>
-<script src="haptics.js"></script>
+<script src="core.js?v=20261223"></script>
+<script src="tab.js?v=20261223"></script>
+<script src="fretboard.js?v=20261223"></script>
+<script src="audio.js?v=20261223"></script>
+<script src="haptics.js?v=20261223"></script>
 <!-- 曲のデータ。採譜の音が入る曲は git の管理外の private/ に、自作の編曲は songs/ に置く(tools/score/build_player_data.py で作る) -->
 <script>
   // 曲は ?song=<ID> で選ぶ。無いか知らない ID のときは枯葉。document.write は、app.js より前に曲のデータを読み込んでおくため
@@ -148,6 +148,6 @@
     document.write('<script src="' + src + '"><\/script>');
   })();
 </script>
-<script src="app.js"></script>
+<script src="app.js?v=20261223"></script>
 </body>
 </html>
