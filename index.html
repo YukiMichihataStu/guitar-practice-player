@@ -10,81 +10,121 @@
 <body>
 <main id="app">
   <h1 class="vh" id="songTitle">枯葉</h1>
-  <nav id="map" class="map" aria-label="曲の地図" data-testid="map">
-    <div id="mapRows" class="map-rows"></div>
-    <button id="clearRange" class="icon-btn map-clear" type="button" aria-label="選ぶのをやめる" title="選ぶのをやめる (Esc)" data-testid="clear-range">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
-    </button>
-  </nav>
-
   <section id="score" class="score" aria-label="TAB" data-testid="score">
     <div id="frames" class="frames"></div>
-    <div id="notesPanel" class="notes-panel" aria-live="polite" data-testid="notes-panel"></div>
     <div id="scoreError" class="score-error" role="alert" hidden>
       <p>譜面を読み込めませんでした</p>
       <button id="reload" class="text-btn" type="button" data-testid="reload">読み込み直す</button>
     </div>
   </section>
-
-  <section id="board" class="board" aria-label="指板" data-testid="fretboard">
-    <div id="legend" class="legend" aria-label="度数"></div>
-    <div class="chord-names" aria-label="コード名" data-testid="chord-names">
-      <p id="chordNow" class="chord-now" data-testid="chord-now"></p>
-      <p id="chordNext" class="chord-next" data-testid="chord-next"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 7h14M10 2l5 5-5 5"/></svg><span id="chordNextName"></span></p>
-    </div>
-    <div id="fb" class="fb"></div>
-  </section>
 </main>
 
 <div id="dock" class="dock" role="toolbar" aria-label="再生" data-testid="dock">
   <p id="msg" class="msg" aria-live="polite"><span id="msgText"></span><button id="msgAction" class="text-btn" type="button" data-testid="msg-action"></button></p>
-  <div class="dock-in">
-    <div class="parts" role="group" aria-label="パート">
-      <div class="mix">
-        <button id="soloBtn" class="part" type="button" aria-pressed="true" data-testid="part-solo">
-          <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
-          <span>ソロ</span>
-        </button>
-        <input id="soloLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="ソロの音量" data-testid="level-solo">
+
+  <div class="dock-shell">
+    <!-- 補助パネル(普段は閉じ、右端ピルで再生状態にかかわらず出し入れする) -->
+    <section id="board" class="drawer board" aria-label="指板" data-testid="fretboard" hidden>
+      <div id="legend" class="legend" aria-label="度数"></div>
+      <div class="chord-names" aria-label="コード名" data-testid="chord-names">
+        <p id="chordNow" class="chord-now" data-testid="chord-now"></p>
+        <p id="chordNext" class="chord-next" data-testid="chord-next"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 7h14M10 2l5 5-5 5"/></svg><span id="chordNextName"></span></p>
       </div>
-      <div class="mix">
-        <button id="compBtn" class="part" type="button" aria-pressed="true" data-testid="part-comp">
-          <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
-          <span>伴奏</span>
-        </button>
-        <input id="compLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="伴奏の音量" data-testid="level-comp">
+      <div id="fb" class="fb"></div>
+    </section>
+
+    <section id="notesPanel" class="drawer notes-panel" aria-live="polite" aria-label="解説" data-testid="notes-panel" hidden></section>
+
+    <section id="soundPanel" class="drawer sound-panel" aria-label="音と設定" data-testid="sound-panel" hidden>
+      <div class="parts" role="group" aria-label="パート">
+        <div class="mix">
+          <button id="soloBtn" class="part" type="button" aria-pressed="true" data-testid="part-solo">
+            <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
+            <span>ソロ</span>
+          </button>
+          <input id="soloLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="ソロの音量" data-testid="level-solo">
+          <span id="soloLevelVal" class="level-val">100%</span>
+        </div>
+        <div class="mix">
+          <button id="compBtn" class="part" type="button" aria-pressed="true" data-testid="part-comp">
+            <svg class="spk" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/><path class="slash" d="M3 3l14 14"/></svg>
+            <span>伴奏</span>
+          </button>
+          <input id="compLevel" class="level" type="range" min="0" max="150" step="5" value="100" aria-label="伴奏の音量" data-testid="level-comp">
+          <span id="compLevelVal" class="level-val">100%</span>
+        </div>
       </div>
+    </section>
+
+    <!-- Moises型 3段コントローラー(方向B: ミニマル白地) -->
+    <div class="dock-in">
+      <div id="sectionRow" class="sec-row" aria-label="区切り">
+        <div id="sectionChips" class="sec-chips"></div>
+        <div class="range-status">
+          <span id="rangeLabel" class="range-label" data-testid="range-label">通し再生</span>
+          <button id="clearRange" class="clear-range" type="button" aria-label="選ぶのをやめる" title="選ぶのをやめる (Esc)" data-testid="clear-range" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-left">
+          <button id="repeatBtn" class="ico-btn" type="button" aria-pressed="false" aria-label="繰り返す" title="この4小節を繰り返す (R)" data-testid="repeat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+          <button id="autoBtn" class="ico-btn" type="button" aria-pressed="false" aria-label="自動で上げる" title="2周ごとにテンポを自動で上げる" data-testid="auto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="ctrl-center">
+          <div class="tempo-pill" role="group" aria-label="テンポ">
+            <button id="slower" class="step" type="button" aria-label="テンポを下げる" title="テンポを下げる (↓)" data-testid="tempo-down">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg>
+            </button>
+            <output id="bpm" class="bpm" aria-live="off" data-testid="tempo"><span id="bpmValue">110</span><small>BPM</small></output>
+            <button id="faster" class="step" type="button" aria-label="テンポを上げる" title="テンポを上げる (↑)" data-testid="tempo-up">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg>
+            </button>
+          </div>
+
+          <button id="prevBtn" class="trans-btn" type="button" aria-label="やり直す" title="やり直す / 前の4小節へ (←)" data-testid="prev">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6.5v11l-7.5-5.5L11 6.5zm9 0v11l-7.5-5.5L20 6.5z"/></svg>
+          </button>
+
+          <button id="playBtn" class="play" type="button" aria-label="再生" title="再生 / 止める (Space)" data-testid="play">
+            <svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25"/></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2v13.6L19 12 7.5 5.2z"/></svg>
+            <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>
+          </button>
+
+          <button id="nextBtn" class="trans-btn" type="button" aria-label="次へ" title="次の4小節へ (→)" data-testid="next">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6.5v11l7.5-5.5L13 6.5zm-9 0v11l7.5-5.5L4 6.5z"/></svg>
+          </button>
+
+          <button id="origBtn" class="orig-chip" type="button" aria-pressed="false" data-testid="tempo-original">原曲 <span id="origValue">159</span></button>
+        </div>
+
+        <div class="ctrl-right" role="group" aria-label="パネル">
+          <button id="soundBtn" class="pill-btn" type="button" aria-pressed="false" aria-label="音と設定" title="音と設定" data-testid="sound">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2.2" fill="currentColor"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2.2" fill="currentColor"/></svg>
+          </button>
+          <button id="notesBtn" class="pill-btn" type="button" aria-pressed="false" aria-label="解説" title="解説" data-testid="notes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
+          </button>
+          <button id="fbBtn" class="pill-btn" type="button" aria-pressed="false" aria-label="指板" title="指板" data-testid="fretboard-toggle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><line x1="9.3" y1="5" x2="9.3" y2="19"/><line x1="14.7" y1="5" x2="14.7" y2="19"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="4" y1="14.5" x2="20" y2="14.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav id="map" class="timeline" aria-label="曲の地図" data-testid="map">
+        <span id="curBarLabel" class="tlabel">1小節</span>
+        <div id="mapRows" class="segs"></div>
+        <span id="totalBarLabel" class="tlabel"></span>
+      </nav>
     </div>
-
-    <div class="tempo" role="group" aria-label="テンポ">
-      <button id="slower" class="step" type="button" aria-label="テンポを下げる" title="テンポを下げる (↓)" data-testid="tempo-down">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
-      </button>
-      <output id="bpm" class="bpm" aria-live="off" data-testid="tempo">
-        <svg class="quarter" viewBox="0 0 12 22" aria-hidden="true"><ellipse cx="4.6" cy="17.6" rx="4.2" ry="3.1" transform="rotate(-22 4.6 17.6)"/><rect x="7.6" y="1" width="1.6" height="16.4"/></svg>
-        <span id="bpmValue">110</span>
-      </output>
-      <button id="faster" class="step" type="button" aria-label="テンポを上げる" title="テンポを上げる (↑)" data-testid="tempo-up">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
-      </button>
-      <button id="origBtn" class="orig" type="button" aria-pressed="false" data-testid="tempo-original">原曲 <span id="origValue">159</span></button>
-    </div>
-
-    <button id="autoBtn" class="toggle" type="button" aria-pressed="false" data-testid="auto">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14l6-6 6 6"/><path d="M4 9l6-6 6 6" opacity=".55"/></svg>
-      <span>自動で上げる</span>
-    </button>
-
-    <button id="notesBtn" class="toggle" type="button" aria-pressed="false" data-testid="notes">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12M4 8h12M4 12h8M4 16h6"/></svg>
-      <span>解説</span>
-    </button>
-
-    <button id="playBtn" class="play" type="button" aria-label="再生" title="再生 / 止める (Space)" data-testid="play">
-      <svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="39"/></svg>
-      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-      <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg>
-    </button>
   </div>
 </div>
 
@@ -93,7 +133,7 @@
 <script src="fretboard.js"></script>
 <script src="audio.js"></script>
 <script src="haptics.js"></script>
-<!-- 曲のデータ。採譜の音が入るので git の管理外の private/ に置く(tools/score/build_player_data.py で作る) -->
+<!-- 曲のデータ。採譜の音が入る曲は git の管理外の private/ に、自作の編曲は songs/ に置く(tools/score/build_player_data.py で作る) -->
 <script>
   // 曲は ?song=<ID> で選ぶ。無いか知らない ID のときは枯葉。document.write は、app.js より前に曲のデータを読み込んでおくため
   (function () {

@@ -153,6 +153,25 @@
     return out;
   }
 
+  // 休符記号(と付点)の右端の x 座標(restPath の描画寸法に合わせる)
+  function restSymbolRight(x, base, dots, d) {
+    const k = d / 8.5;
+    if (dots > 0) return x + (7.1 + 3 * (dots - 1)) * k;
+    if (base >= 2) return x + 4 * k;
+    return x + 2.6 * k;
+  }
+
+  // 休符の時間の長さを示す帯(記号と付点の右端から終わり手前まで弦の中央に淡い破線の帯を引く。余白が足りなければ描かない)
+  function restBar(bar, L, it, x, d, dim) {
+    const x1 = restSymbolRight(x, it.base, it.dots, d) + 0.16 * d;
+    const x2 = xAtBeat(bar, L, it.s + it.d) - 0.14 * d;
+    if (x2 - x1 < 0.2 * d) return "";
+    const yMid = (V.tab + 2.5 * V.gap) * d;
+    const h = 0.24 * d;
+    const cls = dim ? "rest-bar pre" : "rest-bar";
+    return `<rect class="${cls}" x="${x1.toFixed(1)}" y="${(yMid - h / 2).toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}"/>`;
+  }
+
   function flagPath(x, y, k) {
     const f = (v) => v.toFixed(2);
     return `M${f(x - 0.45 * k)},${f(y)}C${f(x + 0.4 * k)},${f(y - 3.6 * k)} ${f(x + 6.4 * k)},${f(y - 4.6 * k)} ${f(x + 5.2 * k)},${f(y - 10.4 * k)}C${f(x + 5.4 * k)},${f(y - 6.6 * k)} ${f(x + 1.6 * k)},${f(y - 5.4 * k)} ${f(x - 0.45 * k)},${f(y - 3.4 * k)}Z`;
@@ -361,7 +380,10 @@
         const dim = i < dimUntil;
         if (it.k === "t" && i >= keepTieUntil) return;
         if (it.k === "r") {
-          extra.push(dim ? `<g class="pre">${restPath(x, yTab + 2.5 * gap, it.base, it.dots, d)}</g>` : restPath(x, yTab + 2.5 * gap, it.base, it.dots, d));
+          const sym = restPath(x, yTab + 2.5 * gap, it.base, it.dots, d);
+          const rb = restBar(bar, L, it, x, d, dim);
+          if (rb) durs.push(rb);
+          extra.push(dim ? `<g class="pre">${sym}</g>` : sym);
           return;
         }
         it.pos.forEach(([s, f], j) => {
@@ -385,8 +407,10 @@
     });
     const last = lay.bars[lay.bars.length - 1];
     lines.push(`<line class="barline" x1="${f1(last.x1 - 0.5)}" y1="${f1(yTab)}" x2="${f1(last.x1 - 0.5)}" y2="${f1(yBottom)}"/>`);
-    return `<svg class="tab-row" viewBox="0 0 ${f1(W)} ${f1(H)}" width="${f1(W)}" height="${f1(H)}" aria-hidden="true">${bg.join("")}${lines.join("")}${durs.join("")}${boxes.join("")}${marks.join("")}${digits.join("")}${extra.join("")}${hits.join("")}</svg>`;
+    // 再生中に拍に合わせて横へ動く縦線(app.js が transform で位置を動かす)
+    const playhead = `<line class="playhead" x1="0" y1="${f1(tickY)}" x2="0" y2="${f1(yBottom + 0.55 * d)}"/>`;
+    return `<svg class="tab-row" viewBox="0 0 ${f1(W)} ${f1(H)}" width="${f1(W)}" height="${f1(H)}" aria-hidden="true">${bg.join("")}${lines.join("")}${durs.join("")}${boxes.join("")}${marks.join("")}${digits.join("")}${extra.join("")}${playhead}${hits.join("")}</svg>`;
   }
 
-  root.PlayerTab = { V, layoutRow, rowHeight, fitRows, renderRow, beatNeeds, itemWidth, tabBottom, durationLines };
+  root.PlayerTab = { V, layoutRow, rowHeight, fitRows, renderRow, beatNeeds, itemWidth, tabBottom, durationLines, xAtBeat };
 })(window);
